@@ -1,59 +1,48 @@
-# CLAI — Natural language terminal
+# CLAI: natural language terminal
 
-CLAI lets you type plain English and translates it to a shell command (via the Groq API), confirms with you, then executes it.
+Type plain English, and CLAI turns it into a shell command using a **local model running in Ollama**, then runs it. No API key, and nothing leaves your machine.
 
 ## Features
-- Interactive REPL: prompt `CLAI ❯` and type natural language requests.
-- Translates requests using Groq (`llama-4-scout-17b-16e-instruct`).
-- Confirms before executing and streams command output in real time.
-- Safety checks to block destructive commands.
+- The prompt shows your current folder, e.g. `~/projects clai ❯`.
+- **Navigation works**: `go into src`, `go back up`, `take me to my downloads` really change directory and stay there. A plain `cd` runs right away; every other command asks first (Enter = yes).
+- Runs through your shell, so pipes, globs, `&&`, redirects and `$VARS` all work.
+- Sees the current folder and its subfolders, and remembers your last few requests, so "show the readme in docs" or "go into that folder" resolve correctly.
+- Start a line with `!` to run a command directly, e.g. `!git status`.
+- Ctrl-C stops the running command, not CLAI. Ctrl-D or `exit` quits.
+- Blocks destructive commands (`rm -rf /` or `~`, `mkfs`, `dd` to a device, fork bombs).
 
 ## Requirements
-- Go 1.22+
+- Go 1.22+ (`brew install go`)
+- [Ollama](https://ollama.com) with a model pulled: `ollama pull qwen2.5:7b`
 
-## Setup
-1. Copy the example env file and set your key:
-
+## Build & run
 ```bash
-cp .env.example .env
-export GROQ_API_KEY=your_groq_api_key_here
+cd clai
+go build -o clai .
+./clai
+```
+To use it from anywhere: `go install .` and put `~/go/bin` on your `PATH`.
+
+## Configuration (optional)
+Set these as environment variables, or in a `.env` file in the folder you launch from (see `clai/.env.example`):
+
+| Variable | Default | |
+|---|---|---|
+| `CLAI_MODEL` | `qwen2.5:7b` | any model from `ollama list` |
+| `CLAI_BASE_URL` | `http://localhost:11434/v1` | any OpenAI-compatible server (LM Studio, llama.cpp…) |
+| `CLAI_API_KEY` | none | only if your server needs one |
+
+## Example
+```
+~/Desktop clai ❯ go into the IMPORTANT folder
+~/Desktop/IMPORTANT clai ❯ show the 5 biggest files here
+~/Desktop/IMPORTANT clai ❯ go back home
 ```
 
-You can get a key at https://console.groq.com
-
-## Build
-```bash
-go mod tidy
-go build -o CLAI .
-```
-
-## Run
-Start the interactive CLI:
-
-```bash
-./CLAI
-```
-
-Usage notes:
-- Type plain English requests, e.g. `list my go files` or `find . -name "*.md"`.
-- Type `exit` or `quit` to close.
-- If Groq cannot translate a request it will return `CANNOT_TRANSLATE`.
-
-## Safety
-CLAI enforces several runtime checks to avoid destructive operations (for example `rm -rf /`, `mkfs`, `dd if=` and common fork-bombs). The CLI will refuse to execute flagged commands and will print a clear error.
-
-## Files of interest
-- [main.go](main.go) — REPL loop and wiring
-- [internal/llm/groq.go](internal/llm/groq.go) — Groq API client
-- [internal/llm/prompt.go](internal/llm/prompt.go) — prompt builder
-- [internal/executor/run.go](internal/executor/run.go) — command execution
-- [internal/input/reader.go](internal/input/reader.go) — terminal input helpers
-- [internal/ui/display.go](internal/ui/display.go) — colored terminal UI
-
-## Next steps / optional features
-- Command history (`~/.CLAI_history`)
-- `--dry-run` and `--explain` flags
-- Pipe mode for non-interactive usage
-
----
-If you want, I can add history and `--dry-run` support next.
+## Files
+- [clai/main.go](clai/main.go): REPL loop and safety checks (tests in `main_test.go`)
+- [clai/internal/llm/client.go](clai/internal/llm/client.go): local model client with short conversation memory
+- [clai/internal/llm/prompt.go](clai/internal/llm/prompt.go): system prompt and output cleanup
+- [clai/internal/executor/run.go](clai/internal/executor/run.go): runs commands in your shell and keeps the directory in sync
+- [clai/internal/input/reader.go](clai/internal/input/reader.go): terminal input
+- [clai/internal/ui/display.go](clai/internal/ui/display.go): colored terminal UI
