@@ -2,6 +2,10 @@
 
 Type plain English, and CLAI turns it into a shell command using a **local model running in Ollama**, then runs it. No API key, and nothing leaves your machine.
 
+![CLAI demo: plain-English commands, folder navigation, automatic fixes, and risky or destructive commands being stopped](demo/clai-demo.gif)
+
+Full-quality video: [demo/clai-demo.mp4](demo/clai-demo.mp4). Re-record it with `vhs demo/clai.tape` ([VHS](https://github.com/charmbracelet/vhs), with Ollama running).
+
 ## Features
 - The prompt shows your current folder, e.g. `~/projects clai ❯`.
 - **Navigation works**: `go into src`, `go back up`, `take me to my downloads` really change directory and stay there. A plain `cd` runs right away.
