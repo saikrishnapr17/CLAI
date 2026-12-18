@@ -102,6 +102,30 @@ func (c *Client) CheckReady() error {
 
 // Translate converts a natural-language request into a shell command.
 func (c *Client) Translate(userInput, systemPrompt string) (string, error) {
+	return c.ask(userInput, systemPrompt)
+}
+
+// Fix asks for a corrected command after command failed with errOutput.
+// hint is optional extra help, such as similarly named files that exist.
+func (c *Client) Fix(command string, exitCode int, errOutput, hint, systemPrompt string) (string, error) {
+	if len(errOutput) > 1500 {
+		errOutput = "..." + errOutput[len(errOutput)-1500:]
+	}
+	if hint != "" {
+		hint = "\nHint: " + hint + "\n"
+	}
+	msg := fmt.Sprintf(`The command I just ran failed.
+Command: %s
+Exit code: %d
+Error output:
+%s
+%s
+Most failures are a small mistake: a misspelled or wrong file or folder name, a wrong extension, a missing flag, or a tool that isn't installed. Compare the error with the directory contents above and reply with a corrected command that does what was intended. Reply with only the command.
+Only if no different command could possibly work, reply exactly: CANNOT_TRANSLATE`, command, exitCode, errOutput, hint)
+	return c.ask(msg, systemPrompt)
+}
+
+func (c *Client) ask(userInput, systemPrompt string) (string, error) {
 	userMsg := chatMessage{Role: "user", Content: userInput}
 
 	msgs := []chatMessage{{Role: "system", Content: systemPrompt}}

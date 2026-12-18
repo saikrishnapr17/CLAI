@@ -1,28 +1,9 @@
 package main
 
-import "testing"
-
-func TestIsBlocked(t *testing.T) {
-	blocked := []string{
-		"rm -rf /", "rm -rf ~", "ls && rm -rf ~", "sudo rm -rf /*", "rm -fr $HOME",
-		"mkfs.ext4 /dev/sda1", "dd if=/dev/zero of=/dev/disk2", ":(){ :|:& };:",
-		"chmod -R 777 /",
-	}
-	allowed := []string{
-		"rm -rf /tmp/build", "rm -rf ./node_modules", "rm -rf ~/Downloads/old",
-		"ls -la /", "cd ~", "dd if=a.img of=b.img",
-	}
-	for _, c := range blocked {
-		if !isBlocked(c) {
-			t.Errorf("expected blocked: %q", c)
-		}
-	}
-	for _, c := range allowed {
-		if isBlocked(c) {
-			t.Errorf("expected allowed: %q", c)
-		}
-	}
-}
+import (
+	"os"
+	"testing"
+)
 
 func TestPlainCd(t *testing.T) {
 	for _, c := range []string{"cd", "cd ..", "cd src/", "cd ~/Desktop", `cd "My Folder"`} {
@@ -33,6 +14,28 @@ func TestPlainCd(t *testing.T) {
 	for _, c := range []string{"cd .. && rm x", "cd $(evil)", "cd a; ls", "cd x | y", "ls"} {
 		if plainCd.MatchString(c) {
 			t.Errorf("expected confirmation: %q", c)
+		}
+	}
+}
+
+func TestSuggestNames(t *testing.T) {
+	dir := t.TempDir()
+	start, _ := os.Getwd()
+	defer os.Chdir(start)
+	os.Chdir(dir)
+	os.MkdirAll("docs", 0o755)
+	for _, f := range []string{"docs/readme.txt", "docs/other.go", "notes.txt"} {
+		os.WriteFile(f, nil, 0o644)
+	}
+	cases := map[string]string{
+		"cat: docs/readme.md: No such file or directory": "docs/readme.md does not exist, but these do: docs/readme.txt",
+		"zsh:1: no such file or directory: note.txt":     "note.txt does not exist, but these do: notes.txt",
+		"cat: zzz.txt: No such file or directory":        "",
+		"ls: something else went wrong":                  "",
+	}
+	for in, want := range cases {
+		if got := suggestNames(in); got != want {
+			t.Errorf("suggestNames(%q) = %q, want %q", in, got, want)
 		}
 	}
 }

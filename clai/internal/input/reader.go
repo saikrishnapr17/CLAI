@@ -44,3 +44,13 @@ func Confirm(question string) bool {
 		fmt.Println("Please type y or n.")
 	}
 }
+
+// ConfirmTyped requires the user to type the word "yes" in full.
+func ConfirmTyped(question string) bool {
+	fmt.Printf("%s Type yes to run it: ", question)
+	line, _ := stdin.ReadString('\n')
+	if line == "" {
+		fmt.Println()
+	}
+	return strings.TrimSpace(strings.ToLower(line)) == "yes"
+}

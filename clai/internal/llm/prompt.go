@@ -11,6 +11,7 @@ type OSContext struct {
 	CurrentDir string
 	HomeDir    string
 	DirListing string
+	Matches    []string // folders elsewhere whose names match the request
 }
 
 func BuildSystemPrompt(osctx OSContext) string {
@@ -29,7 +30,27 @@ Rules:
 - If the request cannot be converted to a shell command, return exactly: CANNOT_TRANSLATE
 - Never return commands that delete system files, format drives, or could cause irreversible system damage. Return exactly UNSAFE instead.
 - Prefer concise commands. Use pipes and flags where appropriate.
-`, osctx.OS, osctx.Shell, osctx.CurrentDir, osctx.HomeDir, orNone(osctx.DirListing))
+%s`, osctx.OS, osctx.Shell, osctx.CurrentDir, osctx.HomeDir, orNone(osctx.DirListing), matchesSection(osctx))
+}
+
+func matchesSection(osctx OSContext) string {
+	if len(osctx.Matches) == 0 {
+		return ""
+	}
+	var b strings.Builder
+	b.WriteString("\nFolders on this computer whose names match words in the request (best match first). To go to one, copy its cd command exactly:\n")
+	for _, m := range osctx.Matches {
+		b.WriteString("- cd " + quotePath(m) + "\n")
+	}
+	b.WriteString("Use this list only when the folder the user wants is not in the current directory.\n")
+	return b.String()
+}
+
+func quotePath(p string) string {
+	if strings.ContainsAny(p, " '\"$`\\&;()|<>*?[]#!") {
+		return "'" + strings.ReplaceAll(p, "'", `'\''`) + "'"
+	}
+	return p
 }
 
 // CleanCommand strips markdown fences, backticks and stray whitespace that

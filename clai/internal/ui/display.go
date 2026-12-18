@@ -21,8 +21,19 @@ func ShowBanner(model string) {
 }
 
 func ShowCommand(command string) {
-	yellow := color.New(color.FgHiYellow)
-	const title = " Command "
+	box(color.New(color.FgHiYellow), " Command ", command)
+}
+
+// ShowRiskyCommand draws the command in red with the reasons it is risky.
+func ShowRiskyCommand(command string, reasons []string) {
+	red := color.New(color.FgHiRed)
+	box(red, " Risky command ", command)
+	for _, r := range reasons {
+		red.Printf("  ⚠ %s\n", r)
+	}
+}
+
+func box(c *color.Color, title, command string) {
 	lines := strings.Split(command, "\n")
 	width := utf8.RuneCountInString(title) + 1
 	for _, l := range lines {
@@ -31,11 +42,11 @@ func ShowCommand(command string) {
 		}
 	}
 	inner := width + 4 // two spaces padding each side
-	yellow.Printf("┌─%s%s┐\n", title, strings.Repeat("─", inner-1-utf8.RuneCountInString(title)))
+	c.Printf("┌─%s%s┐\n", title, strings.Repeat("─", inner-1-utf8.RuneCountInString(title)))
 	for _, l := range lines {
-		yellow.Printf("│  %s%s  │\n", l, strings.Repeat(" ", width-utf8.RuneCountInString(l)))
+		c.Printf("│  %s%s  │\n", l, strings.Repeat(" ", width-utf8.RuneCountInString(l)))
 	}
-	yellow.Printf("└%s┘\n", strings.Repeat("─", inner))
+	c.Printf("└%s┘\n", strings.Repeat("─", inner))
 }
 
 func ShowSuccess(message string) { color.New(color.FgGreen).Printf("✓ %s\n", message) }
